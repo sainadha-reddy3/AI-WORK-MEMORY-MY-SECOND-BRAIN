@@ -1,0 +1,21 @@
+# The lab's Kubernetes cluster, run by kind (Kubernetes in Docker).
+#
+#   kind create cluster --config infra/kind/cluster.yaml
+#   kind delete cluster --name awm-lab
+#
+# One node is enough for the lab: it acts as both the control plane
+# ("the brain") and the worker that runs our pods.
+
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: awm-lab
+
+nodes:
+  - role: control-plane
+    # Pinned Kubernetes version — matches kubectl 1.31 from Ansible.
+    image: kindest/node:v1.31.0
+    # Let the Codespace reach the app inside the cluster later, on port 30080.
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP

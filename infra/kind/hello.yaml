@@ -1,0 +1,56 @@
+# A first app in the lab cluster: nginx, kept running with 2 copies,
+# reachable from the Codespace on port 30080.
+#
+#   kubectl apply -f infra/kind/hello.yaml
+#   kubectl delete -f infra/kind/hello.yaml
+#
+# Three objects in one file, separated by "---".
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hello
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+  namespace: hello
+spec:
+  replicas: 2                 # how many copies to keep running
+  selector:
+    matchLabels:
+      app: hello              # "the pods I manage are the ones labelled app: hello"
+  template:                   # the blueprint for each pod
+    metadata:
+      labels:
+        app: hello            # the sticker every pod gets
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          resources:          # polite limits, so one app can't starve the others
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello
+  namespace: hello
+spec:
+  type: NodePort              # reachable from outside the cluster, on a fixed port
+  selector:
+    app: hello                # send traffic to pods with this sticker
+  ports:
+    - port: 80                # the Service's own port, inside the cluster
+      targetPort: 80          # the container's port
+      nodePort: 30080         # the door we opened in cluster.yaml
