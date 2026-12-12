@@ -1,0 +1,4 @@
+# Don't send these to Docker when building — they're huge, and the
+# standalone build already contains everything the server needs.
+node_modules
+.next/cache

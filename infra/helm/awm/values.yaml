@@ -1,0 +1,29 @@
+# Settings for the AI Work Memory lab chart. The templates read these.
+# Change a value here, run `helm upgrade`, and the cluster follows.
+
+backend:
+  image: awm-backend-lab
+  tag: "0.1.0"
+  replicas: 1
+  # No AI models in the lab image — rule-based "mock" AI instead.
+  aiProvider: mock
+
+frontend:
+  image: awm-frontend-lab
+  tag: "0.1.0"
+  replicas: 1
+  # The door opened in infra/kind/cluster.yaml.
+  nodePort: 30080
+
+postgres:
+  image: pgvector/pgvector:pg16
+  database: awm
+  user: awm
+  storage: 1Gi
+
+# Secrets are deliberately EMPTY here. This file goes into Git, so real
+# secrets come from a separate file that never does: secrets.local.yaml.
+secrets:
+  postgresPassword: ""
+  authPasswordHash: ""
+  sessionSecret: ""

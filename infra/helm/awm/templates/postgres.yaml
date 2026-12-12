@@ -1,0 +1,93 @@
+# The database: Postgres with the pgvector extension, as a StatefulSet
+# (fixed name, its own disk that survives restarts), plus a Service so
+# the backend can reach it at "awm-postgres:5432".
+
+# A setup script Postgres runs ONCE, the first time it starts with an
+# empty disk: switch on the vector extension the app needs for search.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: awm-postgres-init
+data:
+  init.sql: |
+    CREATE EXTENSION IF NOT EXISTS vector;
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: awm-postgres
+  labels:
+    app: awm-postgres
+spec:
+  serviceName: awm-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: awm-postgres
+  template:
+    metadata:
+      labels:
+        app: awm-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.postgres.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.postgres.user | quote }}
+            # The password comes from a Secret, never written here.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: awm-secrets
+                  key: postgres-password
+            # Keep data in a sub-folder of the disk (a Postgres best practice).
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          # "Ready" only once Postgres actually accepts connections.
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: init
+          configMap:
+            name: awm-postgres-init
+  # Ask for a disk for each pod. It stays even if the pod is replaced.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storage }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: awm-postgres
+spec:
+  selector:
+    app: awm-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

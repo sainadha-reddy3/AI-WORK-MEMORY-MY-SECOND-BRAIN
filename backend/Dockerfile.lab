@@ -1,0 +1,38 @@
+# Slim backend image for the Kubernetes lab — built WITHOUT internet access.
+#
+# Stage 1 starts from the full backend image (which already has every
+# library installed) and removes PyTorch and the AI libraries.
+# Stage 2 starts clean and copies across only what's left.
+# The final image contains only what stage 2 copies, so it stays small.
+#
+# The lab runs with AI_PROVIDER=mock, so no AI models are needed.
+#
+#   docker build -f backend/Dockerfile.lab -t awm-backend-lab:0.1.0 backend
+
+# ---------- Stage 1: borrow the libraries from the full image ----------
+FROM ghcr.io/sainadha-reddy3/ai-work-memory-my-second-brain/backend:latest AS full
+
+# Remove the heavy AI libraries. No internet needed to uninstall.
+RUN pip uninstall -y \
+      torch sentence-transformers transformers scikit-learn scipy \
+      faster-whisper ctranslate2 onnxruntime av \
+      tokenizers huggingface-hub hf-xet safetensors \
+      sympy mpmath networkx joblib threadpoolctl narwhals
+
+# ---------- Stage 2: the small final image ----------
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Only the remaining libraries — the models and PyTorch stay behind in stage 1.
+COPY --from=full /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
+
+# The app, plus the database migrations so the cluster can create tables.
+COPY ./app ./app
+COPY ./alembic ./alembic
+COPY ./alembic.ini .
+
+EXPOSE 8000
+
+# "python -m uvicorn" runs the library directly, so no extra scripts are needed.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

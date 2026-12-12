@@ -1,0 +1,11 @@
+# The chart's identity: what this package is, and its version.
+apiVersion: v2
+name: awm
+description: AI Work Memory — lab deployment (database, backend, frontend)
+type: application
+
+# The CHART's version — bump it when the templates change.
+version: 0.1.0
+
+# The APP's version — the version of the software being deployed.
+appVersion: "0.1.0"

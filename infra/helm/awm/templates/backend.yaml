@@ -1,0 +1,118 @@
+# The backend API: a Deployment whose pods first run the database
+# migrations (init container), then start the API. Plus a Service, so
+# the frontend reaches it at "awm-backend:8000".
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: awm-backend
+  labels:
+    app: awm-backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: awm-backend
+  template:
+    metadata:
+      labels:
+        app: awm-backend
+    spec:
+      # Runs BEFORE the API, and must succeed first: create the tables.
+      # Retries for a while, because Postgres may still be starting.
+      initContainers:
+        - name: migrate
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
+          command:
+            - sh
+            - -c
+            - |
+              for i in $(seq 1 30); do
+                python -m alembic upgrade head && exit 0
+                echo "Database not ready yet — retrying in 3 seconds..."
+                sleep 3
+              done
+              exit 1
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: awm-secrets
+                  key: postgres-password
+            - name: DATABASE_URL
+              value: "postgresql://{{ .Values.postgres.user }}:$(POSTGRES_PASSWORD)@awm-postgres:5432/{{ .Values.postgres.database }}"
+
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
+          ports:
+            - containerPort: 8000
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: awm-secrets
+                  key: postgres-password
+            - name: DATABASE_URL
+              value: "postgresql://{{ .Values.postgres.user }}:$(POSTGRES_PASSWORD)@awm-postgres:5432/{{ .Values.postgres.database }}"
+            - name: ENVIRONMENT
+              value: lab
+            - name: AI_PROVIDER
+              value: {{ .Values.backend.aiProvider | quote }}
+            - name: STORAGE_BACKEND
+              value: local
+            - name: STORAGE_DIR
+              value: /app/storage
+            - name: AUTH_PASSWORD_HASH
+              valueFrom:
+                secretKeyRef:
+                  name: awm-secrets
+                  key: auth-password-hash
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: awm-secrets
+                  key: session-secret
+            - name: COOKIE_SECURE
+              value: "false"
+          # Only send traffic once the API answers.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          # Restart the container if it stops answering.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+      volumes:
+        # Scratch space for uploaded files. Lost if the pod is replaced —
+        # fine for the lab; the real app keeps files on Neon storage.
+        - name: storage
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: awm-backend
+spec:
+  selector:
+    app: awm-backend
+  ports:
+    - port: 8000
+      targetPort: 8000

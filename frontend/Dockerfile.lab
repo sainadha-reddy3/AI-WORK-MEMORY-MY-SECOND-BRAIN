@@ -1,0 +1,25 @@
+# Production frontend image for the Kubernetes lab.
+#
+# The app is built on the Codespace first (no internet needed inside
+# Docker), then this image just packages the finished files:
+#
+#   cd frontend
+#   BACKEND_URL=http://awm-backend:8000 npm run build
+#   docker build -f Dockerfile.lab -t awm-frontend-lab:0.1.0 .
+
+FROM node:20-slim
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+# The self-contained server, plus its static files (CSS, JS, images).
+COPY .next/standalone ./
+COPY .next/static ./.next/static
+COPY public ./public
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]
