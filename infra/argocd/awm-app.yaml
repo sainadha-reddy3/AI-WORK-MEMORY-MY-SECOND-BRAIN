@@ -1,0 +1,39 @@
+# ArgoCD Application: keep the "awm" namespace matching the Helm chart
+# in Git. Push a change to infra/helm/awm on main, and ArgoCD applies it.
+#
+#   kubectl apply -f infra/argocd/awm-app.yaml
+#
+# The Secret "awm-secrets" is NOT managed here; it's created by hand,
+# because secrets never go into Git (see templates/secrets.yaml).
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: awm
+  namespace: argocd
+spec:
+  project: default
+
+  # WHERE the desired state lives: your GitHub repo.
+  source:
+    repoURL: https://github.com/sainadha-reddy3/AI-WORK-MEMORY-MY-SECOND-BRAIN.git
+    targetRevision: main
+    path: infra/helm/awm
+    helm:
+      parameters:
+        # The Secret already exists in the cluster, so don't create one.
+        - name: secrets.create
+          value: "false"
+
+  # WHERE to deploy it: this same cluster, in the "awm" namespace.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: awm
+
+  # HOW to keep them in sync.
+  syncPolicy:
+    automated:
+      prune: true     # something removed from Git → remove it from the cluster
+      selfHeal: true  # someone changed the cluster by hand → put it back
+    syncOptions:
+      - CreateNamespace=true

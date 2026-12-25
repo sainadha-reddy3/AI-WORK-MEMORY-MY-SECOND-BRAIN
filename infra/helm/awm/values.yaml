@@ -11,7 +11,7 @@ backend:
 frontend:
   image: awm-frontend-lab
   tag: "0.1.0"
-  replicas: 1
+  replicas: 2
   # The door opened in infra/kind/cluster.yaml.
   nodePort: 30080
 
