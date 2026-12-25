@@ -1,5 +1,5 @@
 # Settings for the AI Work Memory lab chart. The templates read these.
-# Change a value here, run `helm upgrade`, and the cluster follows.
+# Change a value here, commit and push — ArgoCD makes the cluster follow.
 
 backend:
   image: awm-backend-lab
@@ -21,9 +21,12 @@ postgres:
   user: awm
   storage: 1Gi
 
-# Secrets are deliberately EMPTY here. This file goes into Git, so real
-# secrets come from a separate file that never does: secrets.local.yaml.
 secrets:
+  # true: the chart creates the Secret from the values below (helm install).
+  # false: the Secret already exists in the cluster (ArgoCD sets this).
+  create: true
+  # Deliberately EMPTY. This file is in Git, so real values come from
+  # secrets.local.yaml, which is gitignored.
   postgresPassword: ""
   authPasswordHash: ""
   sessionSecret: ""
