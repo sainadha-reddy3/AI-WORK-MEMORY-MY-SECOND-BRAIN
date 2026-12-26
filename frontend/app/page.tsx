@@ -20,6 +20,7 @@ import {
   type TopicHistory,
   type Transcript,
 } from "@/lib/api";
+import MeetingDialog from "./MeetingDialog";
 import ReconstructDialog from "./ReconstructDialog";
 
 /* ============================================================
@@ -143,6 +144,7 @@ export default function Home() {
   const [dragOver, setDragOver] = useState(false);
   const [reviewing, setReviewing] = useState<AttachmentBrief | null>(null);
   const [reconstructing, setReconstructing] = useState(false);
+  const [meeting, setMeeting] = useState(false);
 
   // voice
   const [recordTarget, setRecordTarget] = useState<RecordTarget | null>(null);
@@ -509,6 +511,7 @@ export default function Home() {
             </button>
 
             <SidebarItem icon="🕐" label="Reconstruct my day" onClick={() => setReconstructing(true)} />
+            <SidebarItem icon="🎤" label="Meeting memory" onClick={() => setMeeting(true)} />
 
             <SectionLabel text="My memory" />
             <SidebarItem
@@ -888,6 +891,13 @@ export default function Home() {
           <ReconstructDialog
             onClose={() => setReconstructing(false)}
             onSaved={(created) => setMemories((prev) => [...created, ...prev])}
+          />
+        )}
+
+        {meeting && (
+          <MeetingDialog
+            onClose={() => setMeeting(false)}
+            onSaved={(m) => setMemories((prev) => [m, ...prev])}
           />
         )}
 

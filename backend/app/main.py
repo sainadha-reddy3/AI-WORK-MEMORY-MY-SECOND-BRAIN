@@ -16,6 +16,7 @@ from app.api.auth import router as auth_router
 from app.api.export import router as export_router
 from app.api.memories import router as memories_router
 from app.api.reconstruct import router as reconstruct_router
+from app.api.meetings import router as meetings_router
 from app.api.topics import router as topics_router
 from app.api.voice import router as voice_router
 from app.core.config import settings
@@ -60,6 +61,7 @@ app.include_router(attachments_router)
 app.include_router(voice_router)
 app.include_router(export_router)
 app.include_router(reconstruct_router)
+app.include_router(meetings_router)
 
 
 @app.on_event("startup")
