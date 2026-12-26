@@ -296,3 +296,35 @@ export async function transcribeAudio(audio: Blob, language?: string): Promise<T
   if (!res.ok) throw new Error(await errorMessage(res, "Transcription failed"));
   return res.json();
 }
+/* ---------- reconstruct my day ---------- */
+
+export type ReconstructQuestions = {
+  day: string;
+  questions: { id: string; text: string }[];
+  already_recorded: { id: string; title: string; memory_type: string }[];
+};
+
+export type ReconstructAnswer = { question_id: string; text: string; unknown: boolean };
+
+export type ReconstructResult = {
+  day: string;
+  created: Memory[];
+  unknown: string[];
+  skipped: string[];
+};
+
+export async function getReconstructQuestions(day: string): Promise<ReconstructQuestions> {
+  const res = await request(`${API_URL}/reconstruct/questions?day=${day}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(await errorMessage(res, "Failed to load questions"));
+  return res.json();
+}
+
+export async function submitReconstruct(day: string, answers: ReconstructAnswer[]): Promise<ReconstructResult> {
+  const res = await request(`${API_URL}/reconstruct`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ day, answers }),
+  });
+  if (!res.ok) throw new Error(await errorMessage(res, "Failed to save"));
+  return res.json();
+}

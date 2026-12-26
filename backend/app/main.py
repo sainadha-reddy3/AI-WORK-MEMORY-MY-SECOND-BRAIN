@@ -13,14 +13,14 @@ from sqlalchemy.orm import Session
 from app.api.ask import router as ask_router
 from app.api.attachments import router as attachments_router
 from app.api.auth import router as auth_router
+from app.api.export import router as export_router
 from app.api.memories import router as memories_router
+from app.api.reconstruct import router as reconstruct_router
 from app.api.topics import router as topics_router
 from app.api.voice import router as voice_router
 from app.core.config import settings
 from app.core.security import SESSION_COOKIE, is_valid_session
 from app.db.session import get_db
-from app.api.export import router as export_router
-
 
 app = FastAPI(
     title="AI Work Memory",
@@ -59,6 +59,8 @@ app.include_router(topics_router)
 app.include_router(attachments_router)
 app.include_router(voice_router)
 app.include_router(export_router)
+app.include_router(reconstruct_router)
+
 
 @app.on_event("startup")
 def warm_models() -> None:
@@ -83,7 +85,7 @@ def warm_models() -> None:
 
 @app.get("/")
 def read_root():
-    return {"app": "AI Work Memory — My Second Brain", "status": "running", "phase": 17}
+    return {"app": "AI Work Memory — My Second Brain", "status": "running", "phase": 11}
 
 
 @app.get("/health")

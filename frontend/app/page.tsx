@@ -20,6 +20,7 @@ import {
   type TopicHistory,
   type Transcript,
 } from "@/lib/api";
+import ReconstructDialog from "./ReconstructDialog";
 
 /* ============================================================
    Constants
@@ -141,6 +142,7 @@ export default function Home() {
   const [pendingPreview, setPendingPreview] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [reviewing, setReviewing] = useState<AttachmentBrief | null>(null);
+  const [reconstructing, setReconstructing] = useState(false);
 
   // voice
   const [recordTarget, setRecordTarget] = useState<RecordTarget | null>(null);
@@ -506,7 +508,7 @@ export default function Home() {
               <span className="text-base leading-none">＋</span> New memory
             </button>
 
-            <SidebarItem icon="🕐" label="Reconstruct my day" badge="Soon" />
+            <SidebarItem icon="🕐" label="Reconstruct my day" onClick={() => setReconstructing(true)} />
 
             <SectionLabel text="My memory" />
             <SidebarItem
@@ -881,6 +883,13 @@ export default function Home() {
             </Panel>
           </aside>
         </div>
+
+        {reconstructing && (
+          <ReconstructDialog
+            onClose={() => setReconstructing(false)}
+            onSaved={(created) => setMemories((prev) => [...created, ...prev])}
+          />
+        )}
 
         {reviewing && (
           <ReviewDialog attachment={reviewing} onClose={() => setReviewing(null)} onConfirmed={refreshAfterReview} />
